@@ -5,3 +5,10 @@ dist
 !.env.example
 *.local
 .DS_Store
+
+# custom
+.playwright-cli/
+agent.yaml
+agent_memory.db*
+memory.lock
+.codebase-memory/

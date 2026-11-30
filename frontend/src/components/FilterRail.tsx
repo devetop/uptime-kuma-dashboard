@@ -3,7 +3,7 @@ import type { CountState } from '../lib/types';
 import type { ErrorCategory } from '../lib/errors';
 import type { CategoryCount } from '../hooks/useFilters';
 import {
-  UpplyLogoIcon,
+  BrandLogoIcon,
   DashboardIcon,
   TeamsIcon,
   SettingsIcon,
@@ -67,7 +67,7 @@ export function FilterRail({
         {/* Logo Container */}
         <div className="flex items-center gap-3 px-1 pt-1" data-purpose="logo-container">
           <div className="w-10 h-10 rounded-2xl bg-brand-500 flex items-center justify-center text-white shadow-md shadow-brand-500/25">
-            <UpplyLogoIcon className="w-6 h-6 fill-current" />
+            <BrandLogoIcon className="w-6 h-6 fill-current" />
           </div>
           <span className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Down Monitors

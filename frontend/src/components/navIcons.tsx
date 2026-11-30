@@ -14,7 +14,7 @@ const stroke = {
   'aria-hidden': true,
 } as const;
 
-export function UpplyLogoIcon({ className = 'w-6 h-6' }: { className?: string }) {
+export function BrandLogoIcon({ className = 'w-6 h-6' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
       <path d="M12 2C6.477 2 2 6.477 2 12c0 2.236.735 4.3 1.973 5.967L5 16.5c-.628-1.341-1-2.88-1-4.5 0-4.418 3.582-8 8-8s8 3.582 8 8c0 4.135-3.14 7.533-7.167 7.962L12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z" />
