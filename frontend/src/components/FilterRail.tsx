@@ -162,7 +162,7 @@ export function FilterRail({
 
       {/* Footer Info */}
       <div className="hidden wide:block pt-6 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-400 dark:text-slate-500">
-        v2.4.0 • Down Monitors
+        v1.0.0 • Down Monitors
       </div>
     </aside>
   );

@@ -53,7 +53,7 @@ Known constraints (engineering commitments already made — preserve them):
 
 Explicitly undecided / not backed by data:
 
-- `Global Uptime` on the dashboard is a **mock value** computed in `hooks/useDashboardState.ts`; it is not from the API. Footer `v2.4.0` is static decoration.
+- `Global Uptime` on the dashboard is a **mock value** computed in `hooks/useDashboardState.ts`; it is not from the API. Footer `v1.0.0` is static decoration.
 - No uptime history, incident timeline, alerting, or write actions exist or are planned.
 
 ## Brand Commitments
