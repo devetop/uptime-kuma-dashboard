@@ -58,7 +58,6 @@ export interface RawDomainExpiredRow {
   domain?: string | null;
   expiry?: string | null;
   days_left?: number | string | null;
-  last_deadline_sent?: string | null;
 }
 
 /**
@@ -143,7 +142,6 @@ export function mapDomainExpiredRows(rows: readonly RawDomainExpiredRow[]): Doma
       domain: String(r.domain),
       expiry: String(r.expiry),
       days_left: Math.round(daysLeft),
-      last_deadline_sent: r.last_deadline_sent != null ? String(r.last_deadline_sent) : null,
     });
   }
   return result;

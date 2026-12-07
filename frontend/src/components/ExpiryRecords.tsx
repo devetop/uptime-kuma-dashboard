@@ -11,16 +11,13 @@ export interface ExpiryRecord {
   /** ISO deadline rendered in the expiry column. */
   expiresAt: string;
   daysLeft: number;
-  /** Optional 4th column + extra card line (notification status). */
-  status?: string;
 }
 
 export interface ExpiryRecordLabels {
-  /** Wide-table column headings, last one right-aligned. */
+  /** Wide-table column headings. */
   headers: string[];
-  /** Card line labels. `status` only rendered when a record carries one. */
+  /** Card expiry line label. */
   expiresAt: string;
-  status?: string;
   /** Icon rendered inside the urgency-tinted square. */
   Icon: (p: { className?: string }) => ReactElement;
 }
@@ -59,8 +56,8 @@ export function ExpiryTable({ records, labels }: { records: ExpiryRecord[]; labe
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="text-slate-400 dark:text-slate-500 font-semibold border-b border-slate-100 dark:border-slate-800 text-[11px] bg-slate-50/40 dark:bg-slate-800/20">
-              {headers.map((h, i) => (
-                <th key={h} scope="col" className={`py-3.5 px-6 ${i === headers.length - 1 ? 'text-right' : ''}`}>
+              {headers.map((h) => (
+                <th key={h} scope="col" className="py-3.5 px-6">
                   {h}
                 </th>
               ))}
@@ -84,11 +81,6 @@ export function ExpiryTable({ records, labels }: { records: ExpiryRecord[]; labe
                 <td className="py-4 px-6 align-middle whitespace-nowrap">
                   <UrgencyBadge daysLeft={r.daysLeft} />
                 </td>
-                {r.status !== undefined && (
-                  <td className="py-4 px-6 align-middle text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                    {r.status}
-                  </td>
-                )}
               </tr>
             ))}
           </tbody>
@@ -100,7 +92,7 @@ export function ExpiryTable({ records, labels }: { records: ExpiryRecord[]; labe
 
 /** Narrow-viewport records cards (< 45rem). */
 export function ExpiryCards({ records, labels }: { records: ExpiryRecord[]; labels: ExpiryRecordLabels }) {
-  const { Icon, expiresAt: expiresLabel, status: statusLabel } = labels;
+  const { Icon, expiresAt: expiresLabel } = labels;
   return (
     <div className="block wide:hidden space-y-3">
       {records.map((r) => (
@@ -126,12 +118,6 @@ export function ExpiryCards({ records, labels }: { records: ExpiryRecord[]; labe
               {formatValidTo(r.expiresAt)}
             </span>
           </div>
-          {r.status !== undefined && statusLabel && (
-            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>{statusLabel}:</span>
-              <span className="text-slate-600 dark:text-slate-300">{r.status}</span>
-            </div>
-          )}
         </article>
       ))}
     </div>

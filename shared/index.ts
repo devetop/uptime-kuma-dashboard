@@ -60,7 +60,6 @@ export interface DomainExpiredItem {
   domain: string;
   expiry: string;
   days_left: number;
-  last_deadline_sent: string | null;
 }
 
 /** GET /api/domain-expired successful response */

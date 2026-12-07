@@ -35,7 +35,7 @@ export function MonitorRecords({
                     <th className="py-3.5 px-6">Time</th>
                     <th className="py-3.5 px-6">Duration</th>
                     <th className="py-3.5 px-6">Message</th>
-                    <th className="py-3.5 px-6 text-right">Error</th>
+                    <th className="py-3.5 px-6">Error</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -67,7 +67,7 @@ export function MonitorRecords({
                     <th scope="col" className="py-3.5 px-6">Time</th>
                     <th scope="col" className="py-3.5 px-6">Duration</th>
                     <th scope="col" className="py-3.5 px-6">Message</th>
-                    <th scope="col" className="py-3.5 px-6 text-right">Error</th>
+                    <th scope="col" className="py-3.5 px-6">Error</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

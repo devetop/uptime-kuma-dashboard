@@ -5,12 +5,11 @@ import { EmptyState } from './EmptyState';
 import { PageHeader, InlineError, SearchBar } from './PageChrome';
 import { ExpiryKpiGrid, RiskDistribution } from './ExpiryRiskPanel';
 import { ExpiryCards, ExpiryTable, type ExpiryRecord, type ExpiryRecordLabels } from './ExpiryRecords';
-import { computeExpiryStats, formatValidTo } from '../lib/expiry';
+import { computeExpiryStats } from '../lib/expiry';
 
 const LABELS: ExpiryRecordLabels = {
-  headers: ['Domain / Registrar', 'Expiration Date', 'Days Left', 'Notification Status'],
+  headers: ['Domain', 'Expiration Date', 'Days Left'],
   expiresAt: 'Expiry Date',
-  status: 'Last Notification',
   Icon: DomainIcon,
 };
 
@@ -40,11 +39,7 @@ export function MonitorDomainPage({
 
   const filtered = useMemo(() => {
     if (!query) return data;
-    return data.filter(
-      (item) =>
-        item.domain.toLowerCase().includes(query) ||
-        (item.last_deadline_sent && item.last_deadline_sent.toLowerCase().includes(query)),
-    );
+    return data.filter((item) => item.domain.toLowerCase().includes(query));
   }, [data, query]);
 
   const stats = useMemo(
@@ -57,7 +52,6 @@ export function MonitorDomainPage({
     title: item.domain,
     expiresAt: item.expiry,
     daysLeft: item.days_left,
-    status: item.last_deadline_sent ? formatValidTo(item.last_deadline_sent) : 'No notification sent',
   }));
 
   return (
@@ -98,8 +92,8 @@ export function MonitorDomainPage({
 
         <SearchBar
           id="domain-filter"
-          label="Filter by domain or registrar"
-          placeholder="Search domain or registrar..."
+          label="Filter by domain"
+          placeholder="Search domain..."
           value={filter}
           onChange={setFilter}
           onClear={() => setFilter('')}

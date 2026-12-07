@@ -105,15 +105,12 @@ const okDomainItem = {
   domain: "app.production-service.io",
   expiry: "2025-05-21T00:00:00.000Z",
   days_left: -1,
-  last_deadline_sent: "2025-05-20T10:00:00.000Z",
 };
 
 const okDomainBody = { total: 1, data: [okDomainItem], active_domains_monitored: 86 };
 
 assert(isDomainExpiredResponse(okDomainBody), "valid domain payload accepted");
 assert(isDomainExpiredResponse({ total: 0, data: [], active_domains_monitored: 0 }), "empty domain payload accepted");
-assert(isDomainExpiredResponse({ ...okDomainBody, data: [{ ...okDomainItem, last_deadline_sent: null }] }), "null last_deadline_sent accepted");
-assert(isDomainExpiredResponse({ ...okDomainBody, data: [{ ...okDomainItem, last_deadline_sent: undefined }] }), "undefined last_deadline_sent accepted");
 
 [
   null,
@@ -131,7 +128,6 @@ assert(isDomainExpiredResponse({ ...okDomainBody, data: [{ ...okDomainItem, last
   { ...okDomainBody, data: [{ ...okDomainItem, expiry: "invalid-date" }] },
   { ...okDomainBody, data: [{ ...okDomainItem, days_left: Number.NaN }] },
   { ...okDomainBody, data: [{ ...okDomainItem, days_left: "3" }] },
-  { ...okDomainBody, data: [{ ...okDomainItem, last_deadline_sent: 12345 }] },
   { total: 1, data: [okDomainItem] }, // missing active_domains_monitored
   { ...okDomainBody, active_domains_monitored: "86" }, // string count
   { ...okDomainBody, active_domains_monitored: -1 },

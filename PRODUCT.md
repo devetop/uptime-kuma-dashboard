@@ -30,8 +30,8 @@ It is a *lens*, not a second monitoring stack: no agent, no probes, no writes, n
 
 ## Operating Context
 
-- The database is external and owned by Uptime Kuma: MariaDB/MySQL or SQLite (`DB_TYPE`, `DB_PATH`, or `DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASS`). The project is strictly **read-only** against it — schema changes are forbidden.
-- Domain facts come from a `domain_expiry` table (`domain`, `expiry`, `last_expiry_notification_sent`) read the same read-only way as Kuma's own tables.
+- The database is external and owned by Uptime Kuma: MariaDB/MySQL or SQLite (`DB_TYPE`, `DB_PATH`, or `DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASS`). The project is strictly **read-only** against it — changes to data, schema, or indexes are forbidden.
+- Domain facts come from `domain` and `expiry` in the `domain_expiry` table; `days_left` is computed by the query. Notification data is not part of the Domain API or UI; the source table remains untouched.
 - Refresh is automatic: frontend polls every 5 s; the API caches responses for 5 s and serves stale cache instead of an error when the DB read fails.
 - Deployed as two Docker services behind nginx (static frontend + Express API on `/api`); local dev is two terminal processes.
 
@@ -41,9 +41,15 @@ Endpoints (contract lives in `shared/index.ts`):
 
 - `GET /api/down-monitors` → `{ total, data, stats }`; `stats` is a per-status aggregate of the fleet (up / down / pending / maintenance / unknown / pause / active), with `active` propagated parent→child.
 - `GET /api/ssl-expired` → `{ total, data, active_tls_monitored }`; `data` only holds certificates expiring within **21 days**; `active_tls_monitored` is the whole active TLS fleet and is *not* filtered by the 21-day window.
-- `GET /api/domain-expired` → `{ total, data, active_domains_monitored }`; same 21-day window rule; `active_domains_monitored` is `COUNT(DISTINCT domain)` across the table.
+- `GET /api/domain-expired` → `{ total, data, active_domains_monitored }`; each item is exactly `{ domain, expiry, days_left }`. Include already-expired domains and deadlines within **21 days**, excluding null expiry; `total` equals `data.length`. `active_domains_monitored` is `COUNT(DISTINCT domain)` across the entire table, outside the expiry filter.
 
 Known constraints (engineering commitments already made — preserve them):
+
+- Monitor Domain has exactly three desktop columns: `Domain`, `Expiration Date`, `Days Left`, with matching cell counts. Mobile cards show domain identity, deadline, and urgency. Notification status, last-notification dates, and their fallbacks are removed; do not reintroduce them without an explicit requirement.
+- Domain search matches only domain names, trims whitespace, and ignores case. Use `Filter by domain` and `Search domain...`; registrar data is not available and must not be invented or advertised.
+- `ExpiryRecords.tsx` and `MonitorRecords.tsx` inherit table `text-left`: no `text-right` or last-column alignment exception. Expiry headers/cells and the Error header (including loading state) stay left-aligned; cell alignment owned by `DownMonitorRow.tsx` remains independent.
+- Domain query changes must preserve the 21-day filter, time/rounding semantics, and whole-table fleet count. MySQL/MariaDB orders by expiry; SQLite retains computed-days ordering. Removing unused columns reduces the projection; performance gains require measurements. Runtime/reference SQL and both dialects must stay aligned as detailed in `AGENTS.md`.
+- Shared record changes require checks on affected Dashboard/SSL/Domain pages at desktop/mobile widths in light/dark themes, including search, clear, refresh, and empty states.
 
 - Error categories (`DNS`, `REFUSED`, `UNREACHABLE`, `TIMEOUT`, `TLS`, `HTTP_5XX`, `HTTP_4XX`, `OTHER`) are matched from the heartbeat message text in `frontend/src/lib/errors.ts`.
 - Navigation is tab state (`dashboard` | `ssl` | `domain`), not a router. "Teams" and "Settings" are decorative and have no behavior.

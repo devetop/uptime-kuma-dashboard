@@ -95,10 +95,7 @@ export function isDomainExpiredResponse(value: unknown): value is DomainExpiredR
       typeof row["expiry"] === "string" &&
       !Number.isNaN(Date.parse(row["expiry"])) &&
       typeof row["days_left"] === "number" &&
-      !Number.isNaN(row["days_left"]) &&
-      (typeof row["last_deadline_sent"] === "string" ||
-        row["last_deadline_sent"] === null ||
-        typeof row["last_deadline_sent"] === "undefined")
+      !Number.isNaN(row["days_left"])
     );
   });
 }

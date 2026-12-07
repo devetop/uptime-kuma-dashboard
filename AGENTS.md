@@ -5,16 +5,16 @@
 - Backend: Express 5 + TypeScript (Node.js)
 - Frontend: React 19 + Vite 6 + TypeScript + Tailwind CSS 4
 - Tipe domain bersama: `shared/index.ts` (satu-satunya sumber kebenaran)
-- Schema tabel domain: `domain_expiry` (kolom `domain`, `expiry`, `last_expiry_notification_sent`), dibaca read-only seperti tabel lain
+- Data Domain dibaca dari tabel `domain_expiry`: `domain` dan `expiry`; `days_left` dihitung oleh query. Tabel tetap read-only.
 
 ## Database (Uptime Kuma)
 - Schema: monitor, heartbeat, stat_minutely
 - Koneksi via env var: DB_TYPE, DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASS (mariadb/mysql) atau DB_PATH (sqlite)
-- Proyek ini READ-ONLY terhadap DB — jangan pernah ubah schema
+- Proyek ini READ-ONLY terhadap DB — jangan pernah ubah data, schema, atau index.
 - Kredensial DB **jangan pernah** dihardcode ke dalam image
 
 ## Kontrak API & Tipe Bersama
-- Semua tipe domain (`DownMonitor`, `QuickStats`, `DownMonitorsResponse`, `SslExpiredItem`, `SslExpiredResponse`) ada di `shared/index.ts`; server dan frontend mengimpornya via `@shared/index.ts`. Jangan menduplikasi bentuk response.
+- Semua tipe domain (`DownMonitor`, `QuickStats`, `DownMonitorsResponse`, `SslExpiredItem`, `SslExpiredResponse`, `DomainExpiredItem`, `DomainExpiredResponse`) ada di `shared/index.ts`; server dan frontend mengimpornya via `@shared/index.ts`. Jangan menduplikasi bentuk response.
 - Tiga endpoint: `GET /api/down-monitors` mengembalikan `{ total, data, stats }`; `total` = panjang `data`, `stats` = agregat cepat per status monitor. `GET /api/ssl-expired` mengembalikan `{ total, data, active_tls_monitored }`; `total` = panjang `data` (hanya sertifikat yang kedaluwarsa ≤ 21 hari), sedangkan `active_tls_monitored` = jumlah seluruh fleet TLS aktif (di luar filter 21 hari). `GET /api/domain-expired` mengembalikan `{ total, data, active_domains_monitored }`; `total` = panjang `data` (domain kedaluwarsa ≤ 21 hari), `active_domains_monitored` = `COUNT(DISTINCT domain)` seluruh tabel `domain_expiry` (di luar filter 21 hari).
 - `QuickStats` (`up`, `down`, `pending`, `maintenance`, `unknown`, `pause`, `active`) dihitung `QUICK_STATS_SQL` di `server/src/lib/sql.ts`: status heartbeat `1=up, 0=down, 2=pending, 3=maintenance`, selain itu `unknown`; `active` dipropagasi dari parent ke child lewat recursive CTE (child non-aktif bila parent non-aktif).
 - `QUICK_STATS_SQL` dan `DOWN_MONITORS_SQL` harus portabel untuk MySQL/MariaDB dan SQLite karena kedua bridge memakainya. `query-quick-statistic.sql` di root hanya referensi dialek MySQL, bukan query yang dijalankan server.
@@ -24,11 +24,14 @@
 - Endpoint baru mengikuti pola tiga-endpoint yang ada: tipe di `shared/index.ts`, branch cache + guard `if (loader)` di `server/src/lib/app.ts`, method di **kedua** bridge, query portabel di `server/src/lib/sql.ts`, mapper defensif di `server/src/lib/mappers.ts`, `fetch*` + guard runtime di `frontend/src/lib/api.ts`, lalu hook `use*` yang di-poll.
 
 ## Domain Expiration
-- `DOMAIN_EXPIRED_MYSQL_SQL` dan `DOMAIN_EXPIRED_SQLITE_SQL` di `server/src/lib/sql.ts` harus portabel untuk kedua dialek; `query-domain-expired.sql` di root hanya referensi dialek MySQL, bukan query yang dijalankan server.
-- Query membaca tabel `domain_expiry`, filter `expiry IS NOT NULL` dan domain kedaluwarsa ≤ **21 hari**; field `days_left` dihitung dengan `TIMESTAMPDIFF(DAY, NOW(), expiry)` (MySQL) / `CAST(julianday(expiry) - julianday('now') AS INTEGER)` (SQLite).
+- Query runtime Domain ada di `server/src/lib/sql.ts`: `DOMAIN_EXPIRED_MYSQL_SQL` untuk MySQL/MariaDB dan `DOMAIN_EXPIRED_SQLITE_SQL` untuk SQLite. `query-domain-expired.sql` hanya referensi MySQL dan wajib sesuai dengan implementasi MySQL runtime.
+- Query hanya memproyeksikan `domain`, `expiry`, dan `days_left`; mencakup domain yang sudah expired dan yang akan expired dalam **21 hari**, dengan `expiry IS NOT NULL`. Pertahankan predikat rentang langsung pada `de.expiry` di `WHERE`; jangan membungkus kolom itu dengan fungsi. Rumus `days_left` tetap `TIMESTAMPDIFF(DAY, NOW(), de.expiry)` (MySQL/MariaDB) / `CAST(julianday(de.expiry) - julianday('now') AS INTEGER)` (SQLite), termasuk semantik pembulatan dan waktunya.
+- Urutan Domain: MySQL/MariaDB memakai `ORDER BY de.expiry ASC`; SQLite tetap `ORDER BY days_left ASC` agar tidak mengasumsikan format teks timestamp seragam. Penghapusan kolom mengurangi proyeksi; jangan mengklaim query lebih cepat tanpa pengukuran. Evaluasi perubahan urutan dengan perbandingan hasil dan EXPLAIN read-only; jangan mengubah index DB.
 - Bridge wajib mengekspor `fetchDomainExpired` selain `fetchDownMonitors` + `fetchSslExpired`; `AppLoaders` kini `(loadMonitors, loadSslExpired, loadDomainExpired)`, semua opsional dengan guard `if (loader)`.
 - `fetchDomainExpired` mengembalikan `{ items, activeDomainsMonitored }` (bukan array telanjang); `activeDomainsMonitored` dihitung `ACTIVE_DOMAINS_MONITORED_SQL` — query portabel tunggal `COUNT(DISTINCT de.domain) FROM domain_expiry de` (tanpa JOIN/JSON, aman untuk kedua dialek). Baris count dinormalisasi `mapActiveDomainsMonitored` (safe integer, fallback 0).
-- Baris domain mentah dinormalisasi `mapDomainExpiredRows`: baris dengan `domain`/`expiry`/`days_left` tak terparse dibuang (bukan di-coerce), `last_deadline_sent` boleh null.
+- Kontrak `DomainExpiredItem` hanya `{ domain, expiry, days_left }`, selaras dengan raw row, mapper, guard runtime, dan fixture/test. `mapDomainExpiredRows` tetap membuang baris dengan domain kosong atau expiry/days_left yang tidak dapat diparse.
+- Data notifikasi (`last_expiry_notification_sent` / alias `last_deadline_sent`) sudah dikeluarkan dari proyeksi query dan alur API Domain. Jangan menambahkan kembali field, properti record `status`, atau helper `formatTimestampOrNull` tanpa kebutuhan eksplisit; kolom DB sumber tetap tidak disentuh.
+- UI Domain: tabel desktop tepat tiga kolom `Domain`, `Expiration Date`, `Days Left`, dengan jumlah header sama dengan sel setiap baris; kartu mobile hanya menampilkan identitas domain, deadline, dan badge urgensi. `Notification Status`, `Last Notification`, dan fallback `No notification sent` sudah dihapus. Pencarian hanya berdasarkan `domain` (trim + case-insensitive), label `Filter by domain`, placeholder `Search domain...`; jangan menyebut atau membuat data registrar yang tidak tersedia.
 - Halaman frontend: `MonitorDomainPage.tsx`, hook `useDomainExpired` (poll 5 detik), tab `NavTab = 'dashboard' | 'ssl' | 'domain'`. Badge jumlah di nav "Monitor Domain" menghitung domain `days_left <= 7` (critical), dari data asli bukan hardcode.
 - Kartu **"Active Domains Monitored"** di `MonitorDomainPage.tsx` menampilkan `activeDomainsMonitored` (dari API) sebagai `totalFleet`; jangan hardcode fleet. Kartu ini **hanya** berisi label + angka + dot (`fleet={{ label: 'Active Domains Monitored' }}`); pill badge dan bar progres sudah dihapus karena menduplikasi `RiskDistribution` di bawahnya — `fleetCoverage()` tetap ada di `lib/expiry.ts` tapi jangan dipasang kembali ke kartu KPI tanpa permintaan eksplisit.
 
@@ -72,6 +75,8 @@
 - Shell dashboard bersifat edge-to-edge (`w-full min-h-screen`, tanpa frame `max-w-[1440px]`/`rounded-[36px]`/`shadow-card`); backdrop `#DDE7F6`/`#0B132B` hanya di `html` (`frontend/src/index.css`), bukan di wrapper. KPI grid dashboard (`StatsGrid.tsx`) memakai `grid-cols-2 lg:grid-cols-4` (bukan breakpoint `wide` seperti `ExpiryKpiGrid` yang dipakai halaman SSL/Domain dengan `grid-cols-1 sm:grid-cols-2 wide:grid-cols-4`), gaya `hover:border-*`. Breakpoint `wide` tetap wajib untuk pemilihan tabel-vs-kartu.
 - Record monitor punya satu sumber: `DownMonitorRow.tsx` mengekspor `DownMonitorRow` (tabel) + `DownMonitorCard` (kartu) beserta skeleton-nya, dibungkus satu `MonitorRecords.tsx` (mount di `App.tsx` lewat `<MonitorRecords />`). `MonitorCards.tsx`, `DownMonitorRecord.tsx`, dan `MonitorTable.tsx` sudah tidak dipakai — hapus bersama pemakainya (butuh izin).
 - Record SSL/Domain memakai pola yang sama dengan sumber tunggal `ExpiryRecords.tsx`: `ExpiryTable` (tabel) + `ExpiryCards` (kartu), keduanya dikendalikan satu array `ExpiryRecord[]` yang dibangun di halaman. Menambah kolom/baris berarti mengubah bentuk `ExpiryRecord` + `ExpiryRecordLabels`, bukan menyalin markup ke salah satu halaman.
+- Perataan di `ExpiryRecords.tsx` dan `MonitorRecords.tsx` mengikuti `text-left` tabel: jangan tambahkan `text-right` atau logika rata kanan untuk kolom terakhir. Di `ExpiryRecords.tsx`, header dan sel Days Left tetap rata kiri; di `MonitorRecords.tsx`, header Error pada kondisi normal maupun loading juga rata kiri. Aturan ini tidak mengubah perataan sel yang dikelola `DownMonitorRow.tsx`.
+- Setelah mengubah komponen record bersama, periksa Dashboard/SSL/Domain yang terdampak, tabel desktop dan kartu mobile, light/dark; pertahankan pencarian, clear, refresh, dan empty state.
 
 ## Containerization (Docker)
 ### Arsitektur: Full-Stack (Frontend + Backend)
