@@ -40,16 +40,19 @@ It is a *lens*, not a second monitoring stack: no agent, no probes, no writes, n
 Endpoints (contract lives in `shared/index.ts`):
 
 - `GET /api/down-monitors` → `{ total, data, stats }`; `stats` is a per-status aggregate of the fleet (up / down / pending / maintenance / unknown / pause / active), with `active` propagated parent→child.
-- `GET /api/ssl-expired` → `{ total, data, active_tls_monitored }`; `data` only holds certificates expiring within **21 days**; `active_tls_monitored` is the whole active TLS fleet and is *not* filtered by the 21-day window.
+- `GET /api/ssl-expired` → `{ total, data, active_tls_monitored }`; each item is `{ monitor_id, name, type, valid_to, days_left }`. Include already-expired certificates and deadlines within **21 days**; `total` equals `data.length`. `active_tls_monitored` is the whole active TLS fleet and is *not* filtered by the 21-day window.
 - `GET /api/domain-expired` → `{ total, data, active_domains_monitored }`; each item is exactly `{ domain, expiry, days_left }`. Include already-expired domains and deadlines within **21 days**, excluding null expiry; `total` equals `data.length`. `active_domains_monitored` is `COUNT(DISTINCT domain)` across the entire table, outside the expiry filter.
 
 Known constraints (engineering commitments already made — preserve them):
 
+- Monitor SSL has exactly three desktop columns: `Certificate / Monitor Name`, `Type`, `Valid Until`, with three matching cells per row. Type comes from the API `type` field, including an empty string; Valid Until uses `valid_to` with the shared UTC formatter. Days Left is removed only from the SSL desktop table. Keep `days_left` in the query/API for risk statistics, identity urgency, navigation counts, and mobile urgency badges.
 - Monitor Domain has exactly three desktop columns: `Domain`, `Expiration Date`, `Days Left`, with matching cell counts. Mobile cards show domain identity, deadline, and urgency. Notification status, last-notification dates, and their fallbacks are removed; do not reintroduce them without an explicit requirement.
 - Domain search matches only domain names, trims whitespace, and ignores case. Use `Filter by domain` and `Search domain...`; registrar data is not available and must not be invented or advertised.
 - `ExpiryRecords.tsx` and `MonitorRecords.tsx` inherit table `text-left`: no `text-right` or last-column alignment exception. Expiry headers/cells and the Error header (including loading state) stay left-aligned; cell alignment owned by `DownMonitorRow.tsx` remains independent.
+- SSL and Domain share `ExpiryRecords.tsx`; extend the typed record/labels there instead of duplicating table markup. Preserve the three-column contract, the `wide` table/card breakpoint, and left alignment in both views.
+- SSL query changes require equivalent results **and ordering**, date parsing/UTC/rounding, invalid-data behavior, and the already-expired/21-day scope in both dialects. Keep the portable whole-fleet count outside the expiry filter. Compare read-only plans and measured timings before applying an optimization; an extra JSON alias/subquery alone is not evidence. Retain the current queries when no safe benefit is demonstrated, and keep the MySQL reference SQL aligned. See `AGENTS.md` for implementation and fixture requirements.
 - Domain query changes must preserve the 21-day filter, time/rounding semantics, and whole-table fleet count. MySQL/MariaDB orders by expiry; SQLite retains computed-days ordering. Removing unused columns reduces the projection; performance gains require measurements. Runtime/reference SQL and both dialects must stay aligned as detailed in `AGENTS.md`.
-- Shared record changes require checks on affected Dashboard/SSL/Domain pages at desktop/mobile widths in light/dark themes, including search, clear, refresh, and empty states.
+- Shared record changes require checks on affected Dashboard/SSL/Domain pages at desktop/mobile widths in light/dark themes, including search, clear, refresh, and loading/error/empty states. For SSL/Domain, use the 1440px/375px Playwright CLI matrix and build/type checks in `AGENTS.md`; verify column contents, empty Type, UTC dates, urgency/statistics, and navigation counts. If live data is empty, use clearly labeled browser-session mocks only; never populate the application DB for screenshots.
 
 - Error categories (`DNS`, `REFUSED`, `UNREACHABLE`, `TIMEOUT`, `TLS`, `HTTP_5XX`, `HTTP_4XX`, `OTHER`) are matched from the heartbeat message text in `frontend/src/lib/errors.ts`.
 - Navigation is tab state (`dashboard` | `ssl` | `domain`), not a router. "Teams" and "Settings" are decorative and have no behavior.
@@ -73,7 +76,9 @@ Explicitly undecided / not backed by data:
 ## Evidence on Hand
 
 - The real data shape and semantics are documented in `shared/index.ts` and `AGENTS.md`; those are the authority for any number shown.
-- No customers, testimonials, case studies, press, benchmarks, or screenshots exist. Do not invent any.
+- Local engineering verification for the SSL table change is recorded in `.playwright-cli/ssl-columns-verification/verification.md`, with build/type/API/expiry checks, Playwright screenshots, and read-only query comparisons. Filenames containing `simulated` identify browser-only fixtures; Domain matrix captures used live API data. These local artifacts may be absent in another checkout and are not product benchmarks.
+- The SSL query evaluation retained both existing queries: the nested-alias candidate showed no measured benefit. Use the evidence as context, not as a permanent performance guarantee; future changes need their own result/plan/timing checks.
+- No customer testimonials, case studies, press, or published performance benchmarks are supplied. Do not invent any.
 - `AGENTS.md` is the engineering contract (architecture, endpoints, module map, container layout) and outranks README where they differ.
 
 ## Product Principles

@@ -8,7 +8,7 @@ import { ExpiryCards, ExpiryTable, type ExpiryRecord, type ExpiryRecordLabels } 
 import { computeExpiryStats } from '../lib/expiry';
 
 const LABELS: ExpiryRecordLabels = {
-  headers: ['Certificate / Monitor Name', 'Type', 'Valid Until', 'Days Left'],
+  headers: ['Certificate / Monitor Name', 'Type', 'Valid Until'],
   expiresAt: 'Valid Until',
   Icon: SslIcon,
 };
@@ -56,6 +56,7 @@ export function MonitorSslPage({
     key: String(item.monitor_id),
     title: item.name,
     meta: `Monitor ID #${item.monitor_id}`,
+    type: item.type,
     expiresAt: item.valid_to,
     daysLeft: item.days_left,
   }));

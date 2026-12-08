@@ -8,6 +8,8 @@ export interface ExpiryRecord {
   title: string;
   /** Small print under the title (e.g. `Monitor ID #12`). Omitted when absent. */
   meta?: string;
+  /** SSL monitor type; when present, the table shows type then expiry. */
+  type?: string;
   /** ISO deadline rendered in the expiry column. */
   expiresAt: string;
   daysLeft: number;
@@ -15,7 +17,7 @@ export interface ExpiryRecord {
 
 export interface ExpiryRecordLabels {
   /** Wide-table column headings. */
-  headers: string[];
+  headers: readonly [string, string, string];
   /** Card expiry line label. */
   expiresAt: string;
   /** Icon rendered inside the urgency-tinted square. */
@@ -76,10 +78,10 @@ export function ExpiryTable({ records, labels }: { records: ExpiryRecord[]; labe
                   </div>
                 </td>
                 <td className="py-4 px-6 align-middle text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                  {formatValidTo(r.expiresAt)}
+                  {r.type ?? formatValidTo(r.expiresAt)}
                 </td>
-                <td className="py-4 px-6 align-middle whitespace-nowrap">
-                  <UrgencyBadge daysLeft={r.daysLeft} />
+                <td className="py-4 px-6 align-middle text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                  {r.type === undefined ? <UrgencyBadge daysLeft={r.daysLeft} /> : formatValidTo(r.expiresAt)}
                 </td>
               </tr>
             ))}
