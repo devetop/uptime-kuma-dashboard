@@ -60,14 +60,7 @@ export function DownMonitorRow({ monitor, relativeTime, absoluteLabel }: Props) 
       <td className={CELL}>
         <div className="flex items-start gap-3">
           <ServiceAvatar name={monitor.monitor_name} />
-          <div className="min-w-0">
-            <p className="font-bold text-slate-900 dark:text-white leading-snug break-words">
-              {monitor.monitor_name}
-            </p>
-            <p className="text-[10px] text-slate-400 truncate max-w-[180px]">
-              ID #{monitor.monitor_id} · {ping}
-            </p>
-          </div>
+          <div className="min-w-0 space-y-1.5"><p className="font-bold text-slate-900 dark:text-white leading-snug break-words">{monitor.monitor_name}</p><p className="inline-flex max-w-full items-center gap-2 rounded-md bg-slate-100/70 dark:bg-slate-800/70 px-2 py-0.5 text-[10px] text-slate-600 dark:text-slate-300 tabular-nums"><span>ID #{monitor.monitor_id}</span><span aria-hidden="true">·</span><span>{ping}</span></p></div>
         </div>
       </td>
 
@@ -82,18 +75,14 @@ export function DownMonitorRow({ monitor, relativeTime, absoluteLabel }: Props) 
       </td>
 
       {/* Message column */}
-      <td className={`${CELL} text-slate-500 dark:text-slate-400 whitespace-nowrap`}>
-        <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[220px] mt-0.5 font-mono">
+      <td className={`${CELL} text-left whitespace-normal`}>
+        <code title={message} className="monitor-error-message block rounded-md bg-slate-100/70 dark:bg-slate-800/70 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-slate-700 dark:text-slate-200">
           {message}
-        </p>
+        </code>
       </td>
 
       {/* Error column */}
-      <td className={`${CELL} text-right whitespace-nowrap`}>
-        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${type.badgeClass}`}>
-          {type.label}
-        </span>
-      </td>
+      <td className={`${CELL} text-right whitespace-nowrap`}><span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-4 ${type.badgeClass}`}><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />{type.label}</span></td>
     </tr>
   );
 }

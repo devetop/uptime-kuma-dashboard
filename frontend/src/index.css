@@ -77,3 +77,11 @@
     }
   }
 }
+
+@layer components {
+  .monitor-error-message {
+    max-width: 34ch;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+}

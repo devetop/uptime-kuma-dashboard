@@ -124,39 +124,7 @@ export function FilterRail({
 
         {/* Error Type Filter Chips (only active in dashboard view) */}
         {isDashboard && cats.length > 0 && (
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 px-2">
-              Filter by Error
-            </h2>
-            <div
-              role="group"
-              aria-label="Filter by error type"
-              className="flex wide:flex-col gap-1.5 overflow-x-auto no-scrollbar"
-            >
-              {cats.map((c) => {
-                const on = active.has(c.category);
-                return (
-                  <button
-                    key={c.category}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => onToggle(c.category)}
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                      on
-                        ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/20 dark:text-brand-300 ring-1 ring-brand-500/30'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                    }`}
-                  >
-                    <span aria-hidden className={`size-2 shrink-0 rounded-full ${c.dotClass}`} />
-                    <span className="truncate max-w-[130px]">{c.label}</span>
-                    <span className="ml-auto font-mono text-[11px] tabular-nums opacity-70">
-                      {c.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <div className="filter-error-block pt-3 border-t border-slate-100 dark:border-slate-800/80"><h2 className="mb-2.5 px-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Filter by Error</h2><div role="group" aria-label="Filter by error type" className="flex wide:flex-col gap-1 overflow-x-auto no-scrollbar">{cats.map((c) => { const on = active.has(c.category); return <button key={c.category} type="button" aria-pressed={on} onClick={() => onToggle(c.category)} className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${on ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/20 dark:text-brand-300 ring-1 ring-brand-500/30' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}><span aria-hidden className={`size-2 shrink-0 rounded-full ${c.dotClass}`} /><span className="truncate max-w-[130px]">{c.label}</span><span className="ml-auto font-mono text-[11px] tabular-nums opacity-70">{c.count}</span></button>; })}</div></div>
         )}
       </div>
 
