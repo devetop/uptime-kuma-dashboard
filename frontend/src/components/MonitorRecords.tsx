@@ -64,10 +64,10 @@ export function MonitorRecords({
                 <thead>
                   <tr className="text-slate-400 dark:text-slate-500 font-semibold border-b border-slate-100 dark:border-slate-800 text-[11px] bg-slate-50/40 dark:bg-slate-800/20">
                     <th scope="col" className="py-3.5 px-6 text-xs font-bold leading-5 text-slate-700 dark:text-slate-200">Check</th>
-                    <th scope="col" className="py-3.5 px-6">Time</th>
-                    <th scope="col" className="py-3.5 px-6">Duration</th>
-                    <th scope="col" className="py-3.5 px-6">Message</th>
-                    <th scope="col" className="py-3.5 px-6">Error</th>
+                    <th scope="col" className="py-3.5 px-6 text-xs font-bold leading-5 text-slate-700 dark:text-slate-200">Time</th>
+                    <th scope="col" className="py-3.5 px-6 text-xs font-bold leading-5 text-slate-700 dark:text-slate-200">Duration</th>
+                    <th scope="col" className="py-3.5 px-6 text-xs font-bold leading-5 text-slate-700 dark:text-slate-200">Message</th>
+                    <th scope="col" className="py-3.5 px-6 text-xs font-bold leading-5 text-slate-700 dark:text-slate-200">Error</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
